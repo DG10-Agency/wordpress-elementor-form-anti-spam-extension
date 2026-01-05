@@ -11,7 +11,10 @@ class DG10_Form_Validator {
         '7777777777', '8888888888', '9999999999'
     ];
     private $spam_tlds = ['xyz', 'top', 'work', 'date', 'racing', 'win', 'loan'];
-    private $spam_keywords = ['viagra', 'casino', 'loan', 'crypto', 'bitcoin', 'forex', 'investment'];
+    private $spam_keywords = [
+        'viagra', 'casino', 'loan', 'crypto', 'bitcoin', 'forex', 'investment',
+        'business proposal', 'bank account', 'fund transfer', 'million dollars', 'partnership'
+    ];
     
     public static function get_instance() {
         if (null === self::$instance) {
@@ -29,6 +32,7 @@ class DG10_Form_Validator {
         // Correct Elementor record API
         $fields = $record->get('fields');
         $form_name = $record->get_form_settings('form_name');
+        
         // Track protected forms (unique by form_name)
         if (!empty($form_name)) {
             $forms = (array) get_option('dg10_protected_forms', []);
@@ -38,17 +42,35 @@ class DG10_Form_Validator {
             }
         }
 
+        // Prepare data for validation
+        // Elementor fields come as ['id' => ..., 'value' => ..., 'type' => ...]
+        // We pass this structure directly as it contains useful type info
+        $validation_result = $this->validate_submission_data($fields);
+
+        if (is_wp_error($validation_result)) {
+            $this->add_error($ajax_handler, $validation_result->get_error_message());
+            return;
+        }
+    }
+
+    /**
+     * Generic validation method for both Elementor Hook and AJAX Handler
+     * 
+     * @param array $fields Array of fields. Can be proper Elementor field arrays OR simple key-value pairs.
+     * @return true|WP_Error Returns true if valid, WP_Error if blocked.
+     */
+    public function validate_submission_data($fields) {
         // IP-based rate limiting
         $ip_manager = DG10_IP_Manager::get_instance();
         $ip = $ip_manager->get_client_ip();
         $max_per_hour = isset($_POST['_dg10_runtime_max_per_hour'])
             ? absint(sanitize_text_field($_POST['_dg10_runtime_max_per_hour']))
             : absint($this->settings->get_option('max_submissions_per_hour', 5));
+            
         if ($ip && $max_per_hour > 0) {
             $ip_manager->clean_old_submissions();
             if ($ip_manager->is_submission_rate_exceeded($ip, $max_per_hour)) {
-                $this->add_error($ajax_handler);
-                return;
+                return new WP_Error('rate_limit', __('Submission blocked: Too many attempts. Please try again later.', 'dg10-antispam'));
             }
         }
 
@@ -56,8 +78,7 @@ class DG10_Form_Validator {
         if ($ip) {
             $geo_blocker = DG10_Geographic_Blocker::get_instance();
             if ($geo_blocker->is_ip_blocked_by_geography($ip)) {
-                $this->add_error($ajax_handler);
-                return;
+                return new WP_Error('geo_block', __('Submission blocked: Your location is not allowed.', 'dg10-antispam'));
             }
         }
 
@@ -65,9 +86,8 @@ class DG10_Form_Validator {
         $time_rules = DG10_Time_Rules::get_instance();
         if ($time_rules->is_submission_blocked_by_time()) {
             $time_based_rules = $time_rules->get_time_based_rules();
-            $error_message = $time_based_rules['custom_error_message'] ?? 'Submissions are currently restricted.';
-            $this->add_error($ajax_handler, $error_message);
-            return;
+            $error_message = $time_based_rules['custom_error_message'] ?? 'Submissions are closely currently restricted.';
+            return new WP_Error('time_block', $error_message);
         }
 
         // Apply time-based rule overrides to current runtime only
@@ -76,40 +96,51 @@ class DG10_Form_Validator {
 
         // Check honeypot
         if ($this->settings->get_option('enable_honeypot', true) && !$this->validate_honeypot()) {
-            $this->add_error($ajax_handler);
-            return;
+            return new WP_Error('honeypot', __('Submission blocked: Automated bot behavior detected.', 'dg10-antispam'));
         }
 
         // Check submission time
         if ($this->settings->get_option('enable_time_check', true) && !$this->validate_submission_time()) {
-            $this->add_error($ajax_handler);
-            return;
+            return new WP_Error('too_fast', __('Submission blocked: Form submitted too quickly.', 'dg10-antispam'));
         }
 
-        // Validate fields
+        // Validate fields (Keywords, Phone, Email)
         if (is_array($fields)) {
-            foreach ($fields as $field) {
-                $field_type = isset($field['type']) ? $field['type'] : '';
-                $field_value = isset($field['value']) ? $field['value'] : '';
+            foreach ($fields as $key => $field) {
+                // Normalize field structure: Handle Elementor array vs Simple Key-Value
+                if (is_array($field) && isset($field['value'])) {
+                    $field_value = $field['value'];
+                    $field_type = isset($field['type']) ? $field['type'] : 'text';
+                } else {
+                    $field_value = $field;
+                    $field_type = 'text'; // Default to text for simple KV pairs
+                    // Try to infer type from key if possible (basic heuristic)
+                    if (strpos(strtolower($key), 'email') !== false) $field_type = 'email';
+                    if (strpos(strtolower($key), 'tel') !== false) $field_type = 'tel';
+                    if (strpos(strtolower($key), 'phone') !== false) $field_type = 'tel';
+                }
 
-                // Check for spam keywords
-                if ($this->settings->get_option('enable_spam_keywords', true) && $this->contains_spam_keywords($field_value)) {
-                    $this->add_error($ajax_handler);
-                    return;
+                // Skip validation for empty logic fields
+                if (is_string($field_value) && empty(trim($field_value))) continue;
+
+                // Check for spam keywords (All text-like fields)
+                // Check for spam keywords (All text-like fields)
+                if ($this->settings->get_option('enable_spam_keywords', true)) {
+                    if ($this->contains_spam_keywords($field_value)) {
+                         return new WP_Error('keyword', __('Submission blocked: Content contains prohibited keywords.', 'dg10-antispam'));
+                    }
                 }
 
                 switch ($field_type) {
                     case 'tel':
                         if (!$this->validate_phone($field_value)) {
-                            $this->add_error($ajax_handler);
-                            return;
+                            return new WP_Error('phone', __('Submission blocked: Invalid phone number format.', 'dg10-antispam'));
                         }
                         break;
 
                     case 'email':
                         if (!$this->validate_email($field_value)) {
-                            $this->add_error($ajax_handler);
-                            return;
+                            return new WP_Error('email', __('Submission blocked: Invalid email address.', 'dg10-antispam'));
                         }
                         break;
 
@@ -118,8 +149,7 @@ class DG10_Form_Validator {
                         $runtimeMinLen = isset($_POST['_dg10_runtime_min_name_length']) ? absint(sanitize_text_field($_POST['_dg10_runtime_min_name_length'])) : null;
                         $minLen = $runtimeMinLen !== null ? $runtimeMinLen : $this->settings->get_option('min_name_length', 2);
                         if (is_string($field_value) && strlen(trim($field_value)) < $minLen) {
-                            $this->add_error($ajax_handler);
-                            return;
+                            return new WP_Error('min_length', sprintf(__('Submission blocked: Text is too short (min %d chars).', 'dg10-antispam'), $minLen));
                         }
                         break;
                 }
@@ -132,11 +162,23 @@ class DG10_Form_Validator {
             $this->settings->get_option('enable_deepseek', false) || $this->settings->get_option('enable_gemini', false)
         );
 
-        if ($enableAI && 
-            !$this->ai_validator->validate_with_ai($fields)) {
-            $this->add_error($ajax_handler);
-            return;
+        // Normalize fields for AI (it expects array of ['type' => ..., 'value' => ...])
+        $ai_fields = [];
+        if (is_array($fields)) {
+            foreach ($fields as $key => $field) {
+                if (is_array($field) && isset($field['value'])) {
+                    $ai_fields[] = $field;
+                } else {
+                    $ai_fields[] = ['type' => 'text', 'value' => $field];
+                }
+            }
         }
+
+        if ($enableAI && !$this->ai_validator->validate_with_ai($ai_fields)) {
+            return new WP_Error('ai_spam', __('Submission blocked: AI detected spam content.', 'dg10-antispam'));
+        }
+        
+        return true;
     }
 
     private function validate_honeypot() {
@@ -147,6 +189,9 @@ class DG10_Form_Validator {
     private function validate_submission_time() {
         $submission_time_raw = $_POST['dg10_submission_time'] ?? '';
         if (empty($submission_time_raw)) {
+            // Allow if field is missing (might be non-JS fallback), strict users can require it via settings if needed
+            // But for now, let's return false if enabled to be safe? 
+            // Actually, if settings enabled, we expect it.
             return false;
         }
 

@@ -3,7 +3,7 @@
  * Plugin Name: DG10 Elementor Form Anti-Spam
  * Plugin URI: https://www.dg10.agency
  * Description: Advanced form validation and spam protection for Elementor Pro forms with AI-powered spam detection. Developed by DG10 Agency — hire us for WordPress development at www.dg10.agency.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: DG10 Agency
  * Author URI: https://www.dg10.agency
  * Text Domain: dg10-antispam
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) exit;
 
 define('DG10_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('DG10_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('DG10_VERSION', '1.0.0');
+define('DG10_VERSION', '1.0.1');
 
 // Autoloader
 spl_autoload_register(function ($class) {
@@ -125,44 +125,51 @@ class DG10_Elementor_Silent_Validation {
             wp_send_json_error(['message' => __('Security check failed.', 'dg10-antispam')], 403);
         }
 
-        // Sanitize all POST data before processing
-        $sanitized_data = [
-            'dg10_hp_check' => sanitize_text_field($_POST['dg10_hp_check'] ?? ''),
-            'dg10_submission_time' => absint($_POST['dg10_submission_time'] ?? 0),
-        ];
-
-        // Basic validation for Lite mode
-        $is_valid = true;
-        $errors = [];
-
-        // Check honeypot
-        if ($this->settings->get_option('enable_honeypot', true) && !empty($sanitized_data['dg10_hp_check'])) {
-            $is_valid = false;
-            $errors[] = __('Honeypot field detected.', 'dg10-antispam');
+        // Initialize Form Validator if not already done
+        if (!$this->form_validator) {
+            $this->form_validator = DG10_Form_Validator::get_instance();
         }
 
-        // Check submission time
-        if ($this->settings->get_option('enable_time_check', true)) {
-            $submission_time = $sanitized_data['dg10_submission_time'];
-            $current_time = time() * 1000;
-            $min_time = 3000; // 3 seconds minimum
+        // Collect all POST data as "Fields"
+        // We exclude internal plugin params from being treated as content
+        $exclude_keys = ['action', 'nonce', 'dg10_hp_check', 'dg10_submission_time'];
+        
+        // Recursively sanitize and flatten fields
+        $fields = $this->extract_fields_for_validation($_POST, $exclude_keys);
+
+        // Run the central validation logic
+        $result = $this->form_validator->validate_submission_data($fields);
+
+        if (is_wp_error($result)) {
+            // Log block for stats
+            update_option('dg10_blocked_attempts', intval(get_option('dg10_blocked_attempts', 0)) + 1);
             
-            if (($current_time - $submission_time) < $min_time) {
-                $is_valid = false;
-                $errors[] = __('Submission too fast.', 'dg10-antispam');
+            wp_send_json_error(['message' => $result->get_error_message()], 400);
+        } else {
+            wp_send_json_success(['message' => __('Form validation passed.', 'dg10-antispam')]);
+        }
+    }
+
+    /**
+     * Recursively extract and sanitize fields for validation
+     */
+    private function extract_fields_for_validation($data, $exclude_keys = []) {
+        $fields = [];
+        foreach ($data as $key => $value) {
+            if (in_array($key, $exclude_keys, true)) {
+                continue;
+            }
+
+            if (is_array($value)) {
+                // If it's the specific Elementor "form_fields" array, we want to look inside it
+                // Or if it's just nested data, we recursively process it
+                $nested_fields = $this->extract_fields_for_validation($value);
+                $fields = array_merge($fields, $nested_fields);
+            } else {
+                $fields[$key] = sanitize_text_field($value);
             }
         }
-
-        // Update statistics if invalid
-        if (!$is_valid) {
-            update_option('dg10_blocked_attempts', intval(get_option('dg10_blocked_attempts', 0)) + 1);
-        }
-
-        if ($is_valid) {
-            wp_send_json_success(['message' => __('Form validation passed.', 'dg10-antispam')]);
-        } else {
-            wp_send_json_error(['message' => implode(' ', $errors)], 400);
-        }
+        return $fields;
     }
 
     public function enqueue_scripts() {

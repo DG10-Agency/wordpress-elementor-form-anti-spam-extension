@@ -1,4 +1,4 @@
-(function($) {
+(function ($) {
     'use strict';
 
     class DG10FormValidator {
@@ -64,29 +64,67 @@
 
         addSubmitHandler(form) {
             form.addEventListener('submit', (e) => this.handleSubmit(e, form), true);
+
+            // Reset validation state on input change
+            form.addEventListener('input', () => {
+                form.removeAttribute('data-dg10-validated');
+            });
         }
 
         async handleSubmit(e, form) {
-            if (!await this.validateForm(form)) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                this.showError(form, this.settings.custom_error_message || 'Invalid form submission detected.');
+            // Check if already validated
+            if (form.dataset.dg10Validated === 'true') {
+                return;
+            }
+
+            // Stop immediate submission to run async checks
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const validationResult = await this.validateForm(form);
+
+            // Handle both boolean (legacy/local) and object (server) returns
+            let isValid = validationResult === true;
+            let errorMessage = this.settings.custom_error_message || 'Invalid form submission detected.';
+
+            if (typeof validationResult === 'object') {
+                isValid = validationResult.success;
+                if (!isValid && validationResult.message) {
+                    errorMessage = validationResult.message;
+                }
+            }
+
+            if (isValid) {
+                // Mark as validated and re-submit
+                form.dataset.dg10Validated = 'true';
+                // Use jQuery submit to ensure compatibility with Elementor's handlers
+                $(form).trigger('submit');
+            } else {
+                this.showError(form, errorMessage);
             }
         }
 
         async validateForm(form) {
-            const validations = [
-                this.validateHoneypot(form),
-                this.validateTimeCheck(form),
-                this.validateFields(form)
-            ];
-
-            if (this.enableAjaxValidation) {
-                validations.push(this.validateWithServer(form));
+            // Run synchronous local validations first
+            if (!this.validateHoneypot(form)) {
+                return { success: false, message: this.settings.custom_error_message || 'Invalid form submission detected.' };
+            }
+            if (!this.validateTimeCheck(form)) {
+                return { success: false, message: this.settings.custom_error_message || 'Submission too fast.' };
+            }
+            if (!this.validateFields(form)) {
+                return { success: false, message: this.settings.custom_error_message || 'Invalid field values.' };
             }
 
-            const results = await Promise.all(validations);
-            return results.every(result => result === true);
+            // Run asynchronous server validation if enabled
+            if (this.enableAjaxValidation) {
+                const serverResult = await this.validateWithServer(form);
+                if (!serverResult.success) {
+                    return serverResult; // Propagate the server's specific error message
+                }
+            }
+
+            return true;
         }
 
         validateHoneypot(form) {
@@ -141,7 +179,7 @@
             if (typeof phone !== 'string') {
                 return '';
             }
-            
+
             // Remove all non-numeric characters except +
             return phone.trim().replace(/[^0-9+]/g, '').replace(/^\+/, '');
         }
@@ -163,7 +201,7 @@
             if (typeof name !== 'string') {
                 return '';
             }
-            
+
             // Remove potentially dangerous characters and limit length
             return name.trim()
                 .replace(/[<>]/g, '') // Remove < and >
@@ -190,7 +228,7 @@
             if (typeof email !== 'string') {
                 return '';
             }
-            
+
             // Remove potentially dangerous characters and limit length
             return email.trim()
                 .replace(/[<>]/g, '') // Remove < and >
@@ -203,7 +241,7 @@
                 // Validate required data exists
                 if (!window.dg10Data || !window.dg10Data.ajaxurl || !window.dg10Data.nonce) {
                     console.error('DG10: Missing required validation data');
-                    return false;
+                    return { success: false, message: 'Configuration error.' };
                 }
 
                 const formData = new FormData(form);
@@ -223,32 +261,50 @@
 
                 clearTimeout(timeoutId);
 
+                // Handle HTTP errors
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    // Try to parse JSON error message if available
+                    let errorMessage = 'Validation failed.';
+                    try {
+                        const errorBody = await response.json();
+                        if (errorBody && errorBody.data && errorBody.data.message) {
+                            errorMessage = errorBody.data.message;
+                        }
+                    } catch (e) {
+                        // Ignore JSON parse error, stick to default
+                    }
+                    return { success: false, message: errorMessage };
                 }
 
                 const result = await response.json();
-                
+
                 // Validate response structure
                 if (typeof result !== 'object' || result === null) {
-                    throw new Error('Invalid response format');
+                    return { success: false, message: 'Invalid server response.' };
                 }
 
-                return result.success === true;
+                if (result.success === true) {
+                    return { success: true };
+                } else {
+                    return { success: false, message: (result.data && result.data.message) ? result.data.message : 'Validation failed.' };
+                }
+
             } catch (error) {
+                let errorMessage = 'Validation request failed.';
                 if (error.name === 'AbortError') {
                     console.error('DG10: Form validation request timed out');
+                    errorMessage = 'Request timed out. Please try again.';
                 } else {
                     console.error('DG10 Form validation error:', error.message || error);
                 }
-                return false;
+                return { success: false, message: errorMessage };
             }
         }
 
         showError(form, message) {
             // Sanitize error message to prevent XSS
             const sanitizedMessage = this.sanitizeMessage(message);
-            
+
             // Prefer Elementor error container if present, else fall back to a generic message box
             let errorDiv = form.querySelector('.elementor-message-danger');
             if (!errorDiv) {
@@ -261,11 +317,11 @@
                 errorDiv.textContent = sanitizedMessage;
             }
 
-            setTimeout(() => {
-                if (errorDiv && errorDiv.parentNode === form) {
-                    errorDiv.remove();
-                }
-            }, 5000);
+            // setTimeout(() => {
+            //     if (errorDiv && errorDiv.parentNode === form) {
+            //         errorDiv.remove();
+            //     }
+            // }, 5000);
         }
 
         /**
@@ -275,7 +331,7 @@
             if (typeof message !== 'string') {
                 return 'Invalid form submission detected.';
             }
-            
+
             // Remove potentially dangerous characters
             return message
                 .replace(/[<>]/g, '') // Remove < and >
@@ -285,8 +341,8 @@
         }
 
         setupAjaxValidation() {
-            $(document).on('elementor/ajax/register_actions', function(e, actions) {
-                actions.dg10_validate_form = function(settings) {
+            $(document).on('elementor/ajax/register_actions', function (e, actions) {
+                actions.dg10_validate_form = function (settings) {
                     return {
                         url: window.dg10Data.ajaxurl,
                         type: 'POST',
@@ -298,7 +354,7 @@
     }
 
     // Initialize when document is ready
-    $(document).ready(function() {
+    $(document).ready(function () {
         new DG10FormValidator();
     });
 

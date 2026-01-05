@@ -640,6 +640,13 @@ class DG10_Settings {
         $sanitized['weekend_error_message'] = $this->sanitize_text_field($input['weekend_error_message'] ?? '', 500);
         $sanitized['holiday_error_message'] = $this->sanitize_text_field($input['holiday_error_message'] ?? '', 500);
 
+        // If this sanitization is triggered by the preset manager (AJAX), we don't need to do anything
+        // But if it's triggered by a manual save (options.php), we should set the mode to 'custom'
+        // We can detect this by checking if the request is not JSON/AJAX
+        if (!wp_doing_ajax()) {
+            update_option('dg10_active_preset', 'custom');
+        }
+
         return $sanitized;
     }
 

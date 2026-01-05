@@ -3,9 +3,10 @@ if (!defined('ABSPATH')) exit;
 
 class DG10_AI_Validator {
     private static $instance = null;
+    public static $last_error = null;
     private $settings;
-    private $deepseek_endpoint = 'https://api.deepseek.com/v1/chat/completions';
-    private $gemini_endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
+    private $deepseek_endpoint = 'https://api.deepseek.com/chat/completions';
+    private $gemini_endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
     
     public static function get_instance() {
         if (null === self::$instance) {
@@ -64,7 +65,7 @@ class DG10_AI_Validator {
                 'messages' => [
                     [
                         'role' => 'system',
-                        'content' => 'You are a spam detection AI. Analyze the form submission and respond with only "SPAM" or "NOT_SPAM". Consider patterns, language, and context.'
+                        'content' => 'You are a spam detection AI. Analyze the form submission and respond with only "BLOCK" if it is spam, or "PASS" if it is safe. Consider patterns, language, and context.'
                     ],
                     [
                         'role' => 'user',
@@ -96,7 +97,12 @@ class DG10_AI_Validator {
         
         $result = isset($body['choices'][0]['message']['content']) ? sanitize_text_field($body['choices'][0]['message']['content']) : '';
         
-        return trim($result) !== 'SPAM';
+        // Log raw result for debug
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log("DG10 DeepSeek Raw: $result");
+        }
+
+        return stripos($result, 'BLOCK') === false;
     }
 
     private function check_with_gemini($form_data) {
@@ -115,8 +121,12 @@ class DG10_AI_Validator {
 
         $prompt = $this->prepare_ai_prompt($form_data);
         
+        // Helper to debug 404s
+        $request_url = $this->gemini_endpoint . '?key=' . urlencode($api_key);
+        $safe_log_url = $this->gemini_endpoint . '?key=***';
+
         // Add timeout and proper error handling
-        $response = wp_remote_post($this->gemini_endpoint . '?key=' . urlencode($api_key), [
+        $response = wp_remote_post($request_url, [
             'headers' => [
                 'Content-Type' => 'application/json',
             ],
@@ -125,7 +135,7 @@ class DG10_AI_Validator {
                     [
                         'parts' => [
                             [
-                                'text' => "You are a spam detection AI. Analyze this form submission and respond with only 'SPAM' or 'NOT_SPAM'. Form data: " . $prompt
+                                'text' => "You are a spam detection AI. Analyze this form submission and respond with only 'BLOCK' if it is spam, or 'PASS' if it is safe. Form data: " . $prompt
                             ]
                         ]
                     ]
@@ -159,7 +169,12 @@ class DG10_AI_Validator {
         
         $result = isset($body['candidates'][0]['content']['parts'][0]['text']) ? sanitize_text_field($body['candidates'][0]['content']['parts'][0]['text']) : '';
         
-        return trim($result) !== 'SPAM';
+        // Log raw result for debug
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log("DG10 Gemini Raw: $result");
+        }
+        
+        return stripos($result, 'BLOCK') === false;
     }
 
     private function prepare_ai_prompt($form_data) {
@@ -252,6 +267,7 @@ class DG10_AI_Validator {
      * Log API errors securely
      */
     private function log_api_error($api_name, $error_message) {
+        self::$last_error = "[$api_name] $error_message";
         if (defined('WP_DEBUG') && WP_DEBUG) {
             error_log(sprintf(
                 'DG10 %s API Error: %s | IP: %s | Time: %s',

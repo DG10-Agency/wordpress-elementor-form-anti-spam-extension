@@ -78,19 +78,10 @@ class DG10_Preset_Manager {
     }
 
     /**
-     * Get current preset based on settings
+     * Get current preset based on stored option
      */
     public function get_current_preset() {
-        $current_settings = $this->get_current_settings();
-        $presets = $this->get_presets();
-        
-        foreach ($presets as $preset_id => $preset) {
-            if ($this->settings_match($current_settings, $preset['settings'])) {
-                return $preset_id;
-            }
-        }
-        
-        return 'custom';
+        return get_option('dg10_active_preset', 'custom');
     }
 
     /**
@@ -132,6 +123,9 @@ class DG10_Preset_Manager {
         
         $result = update_option($this->settings->get_option_name(), $new_settings);
         
+        // Update the active preset ID unconditionally
+        update_option('dg10_active_preset', $preset_id);
+        
         // Treat "no change" as success so UX isn't confusing when preset equals current
         if (!$result) {
             $after = get_option($this->settings->get_option_name(), []);
@@ -148,31 +142,6 @@ class DG10_Preset_Manager {
      */
     private function get_current_settings() {
         return get_option($this->settings->get_option_name(), []);
-    }
-
-    /**
-     * Check if settings match a preset
-     */
-    private function settings_match($current_settings, $preset_settings) {
-        foreach ($preset_settings as $key => $value) {
-            // Skip API keys in comparison
-            if (in_array($key, ['deepseek_api_key', 'gemini_api_key'])) {
-                continue;
-            }
-            
-            $current_value = isset($current_settings[$key]) ? $current_settings[$key] : '';
-            
-            // Handle boolean values
-            if (is_bool($value)) {
-                $current_value = (bool) $current_value;
-            }
-            
-            if ($current_value !== $value) {
-                return false;
-            }
-        }
-        
-        return true;
     }
 
     /**
