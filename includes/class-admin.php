@@ -26,8 +26,8 @@ class DG10_Admin {
 
     public function add_admin_menu() {
         add_options_page(
-            __('DG10 Anti-Spam Settings', 'dg10-antispam'),
-            __('DG10 Anti-Spam', 'dg10-antispam'),
+            __('Anti Spam Shield Settings', 'dg10-antispam'),
+            __('Anti Spam Shield', 'dg10-antispam'),
             'manage_options',
             'dg10-antispam',
             [$this, 'render_settings_page']

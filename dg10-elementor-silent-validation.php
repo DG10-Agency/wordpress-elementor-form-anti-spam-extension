@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: DG10 Elementor Form Anti-Spam
+ * Plugin Name: Elementor Form Anti Spam Shield
  * Plugin URI: https://www.dg10.agency
  * Description: Advanced form validation and spam protection for Elementor Pro forms with AI-powered spam detection. Developed by DG10 Agency — hire us for WordPress development at www.dg10.agency.
  * Version: 1.1.0
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) exit;
 
 define('DG10_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('DG10_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('DG10_VERSION', '1.0.1');
+define('DG10_VERSION', '1.1.0');
 
 // Autoloader
 spl_autoload_register(function ($class) {
@@ -242,7 +242,7 @@ class DG10_Elementor_Silent_Validation {
         }
 
         $message = sprintf(
-            esc_html__('DG10 Elementor Form Anti-Spam is running in Lite mode. To access server-side validation and advanced features (uses Elementor Pro hooks), please %s.', 'dg10-antispam'),
+            esc_html__('Elementor Form Anti Spam Shield is running in Lite mode. To access server-side validation and advanced features (uses Elementor Pro hooks), please %s.', 'dg10-antispam'),
             '<a href="' . esc_url(admin_url('plugin-install.php?tab=plugin-information&plugin=elementor-pro')) . '">install/activate Elementor Pro</a>'
         );
 

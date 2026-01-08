@@ -1,8 +1,8 @@
-=== DG10 Elementor Form Anti-Spam ===
+=== Elementor Form Anti Spam Shield ===
 Contributors: DG10 Agency
 Tags: elementor, form, spam, validation, honeypot, anti-spam, security, ai
 Requires at least: 5.0
-Tested up to: 6.4
+Tested up to: 6.7
 Requires PHP: 7.2
 Stable tag: 1.1.0
 License: GPLv2 or later
@@ -12,7 +12,7 @@ Advanced form validation and spam protection for Elementor Pro forms with AI-pow
 
 == Description ==
 
-DG10 Elementor Form Anti-Spam provides advanced anti-spam protection for Elementor forms with intelligent validation, honeypot fields, and customizable settings. It operates in two modes: Pro Mode for server-side validation (requires Elementor Pro) and Lite Mode for client-side checks.
+Elementor Form Anti Spam Shield provides advanced anti-spam protection for Elementor forms with intelligent validation, honeypot fields, and customizable settings. It operates in two modes: Pro Mode for server-side validation (requires Elementor Pro) and Lite Mode for client-side checks.
 
 **Features**
 

@@ -168,7 +168,7 @@ class DG10_Settings {
                 'args' => ['min' => 2, 'max' => 50]
             ],
             'max_submissions_per_hour' => [
-                'title' => __('Max Submissions per Hour', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Max Submissions per Hour', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_number_field',
                 'args' => ['min' => 1, 'max' => 100]
             ],
@@ -181,7 +181,7 @@ class DG10_Settings {
                 'callback' => 'render_checkbox_field'
             ],
             'enable_spam_keywords' => [
-                'title' => __('Enable Spam Keyword Filter', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable Spam Keyword Filter', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'remove_data_on_uninstall' => [
@@ -209,19 +209,19 @@ class DG10_Settings {
     private function add_ai_fields() {
         $ai_fields = [
             'enable_deepseek' => [
-                'title' => __('Enable DeepSeek AI', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable DeepSeek AI', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'deepseek_api_key' => [
-                'title' => __('DeepSeek API Key', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('DeepSeek API Key', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_api_key_field'
             ],
             'enable_gemini' => [
-                'title' => __('Enable Gemini AI', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable Gemini AI', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'gemini_api_key' => [
-                'title' => __('Gemini API Key', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Gemini API Key', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_api_key_field'
             ]
         ];
@@ -241,11 +241,11 @@ class DG10_Settings {
     private function add_geographic_fields() {
         $geographic_fields = [
             'enable_geographic_blocking' => [
-                'title' => __('Enable Geographic Blocking', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable Geographic Blocking', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'geographic_blocking_mode' => [
-                'title' => __('Blocking Mode', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Blocking Mode', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_select_field',
                 'args' => [
                     'options' => [
@@ -255,15 +255,15 @@ class DG10_Settings {
                 ]
             ],
             'blocked_countries' => [
-                'title' => __('Blocked Countries', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Blocked Countries', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_country_multiselect_field'
             ],
             'allowed_countries' => [
-                'title' => __('Allowed Countries', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Allowed Countries', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_country_multiselect_field'
             ],
             'geographic_whitelist_ips' => [
-                'title' => __('Whitelist IPs (Bypass Geographic Blocking)', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Whitelist IPs (Bypass Geographic Blocking)', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_textarea_field',
                 'args' => ['rows' => 3, 'placeholder' => '192.168.1.1\n10.0.0.1\n203.0.113.1']
             ]
@@ -288,47 +288,47 @@ class DG10_Settings {
     private function add_time_rules_fields() {
         $time_rules_fields = [
             'enable_time_rules' => [
-                'title' => __('Enable Time-Based Rules', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable Time-Based Rules', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'timezone' => [
-                'title' => __('Timezone', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Timezone', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_timezone_field'
             ],
             'enable_business_hours' => [
-                'title' => __('Enable Business Hours', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable Business Hours', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'weekday_start_time' => [
-                'title' => __('Weekday Start Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Weekday Start Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_time_field'
             ],
             'weekday_end_time' => [
-                'title' => __('Weekday End Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Weekday End Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_time_field'
             ],
             'enable_weekend_hours' => [
-                'title' => __('Enable Weekend Hours', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable Weekend Hours', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'weekend_start_time' => [
-                'title' => __('Weekend Start Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Weekend Start Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_time_field'
             ],
             'weekend_end_time' => [
-                'title' => __('Weekend End Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Weekend End Time', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_time_field'
             ],
             'weekend_days' => [
-                'title' => __('Weekend Days', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Weekend Days', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_weekend_days_field'
             ],
             'enable_holiday_mode' => [
-                'title' => __('Enable Holiday Mode', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Enable Holiday Mode', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_checkbox_field'
             ],
             'holiday_dates' => [
-                'title' => __('Holiday Dates (YYYY-MM-DD)', 'dg10-antispam') . ' <span class="dg10-badge-pro">Pro</span>',
+                'title' => __('Holiday Dates (YYYY-MM-DD)', 'dg10-antispam') . ' <span class="dg10-badge-pro">' . esc_html__('Requires Elementor Pro', 'dg10-antispam') . '</span>',
                 'callback' => 'render_textarea_field',
                 'args' => ['rows' => 3, 'placeholder' => '2024-12-25\n2024-01-01\n2024-07-04']
             ]
@@ -352,6 +352,9 @@ class DG10_Settings {
 
     public function render_ai_section_description() {
         echo '<p>' . esc_html__('Configure AI-powered spam detection using DeepSeek and Gemini. You need to provide API keys to enable these features.', 'dg10-antispam') . '</p>';
+        echo '<p class="description notification-message warning" style="background-color: #fcf8e3; border-left: 4px solid #faebcc; padding: 10px;">' . 
+             esc_html__('PRIVACY DISCLOSURE: Enabling these features will send form submission data (including visitor inputs, IPs, and user agents) to external services (DeepSeek or Google) for analysis. Please ensure your privacy policy covers this data sharing.', 'dg10-antispam') . 
+             '</p>';
     }
 
     public function render_lite_section_description() {
